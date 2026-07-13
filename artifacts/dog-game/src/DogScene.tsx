@@ -19,6 +19,7 @@ export default function DogScene() {
   const [bgPos, setBgPos] = useState({ sky: 0, hills: 0, ground: 0 });
   const requestRef  = useRef<number>();
   const lastTimeRef = useRef<number>(performance.now());
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Track which movement keys are held so releasing returns to idle
   const heldKeys = useRef<Set<string>>(new Set());
@@ -31,59 +32,42 @@ export default function DogScene() {
     setAnimKey(k => k + 1);
   }, []);
 
-  // Keyboard controls
+  // Auto-focus the container on mount so keyboard events fire immediately
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Prevent default for space/tab so page doesn't scroll/focus-tab
-      if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    containerRef.current?.focus();
+  }, []);
 
-      heldKeys.current.add(e.code);
+  // Keyboard controls — attached to the container div, not window,
+  // so they work reliably inside the Replit iframe preview.
+  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    heldKeys.current.add(e.code);
 
-      switch (e.code) {
-        case 'KeyA':
-          handleStateChange('run', true);
-          break;
-        case 'KeyD':
-          handleStateChange('run', false);
-          break;
-        case 'KeyW':
-          handleStateChange('idle');
-          break;
-        case 'KeyS':
-          handleStateChange('sit');
-          break;
-        case 'Space':
-          if (dogStateRef.current !== 'jump') handleStateChange('jump');
-          break;
-        case 'Tab':
-          handleStateChange('bark');
-          break;
+    switch (e.code) {
+      case 'KeyA': handleStateChange('run', true);  break;
+      case 'KeyD': handleStateChange('run', false); break;
+      case 'KeyW': handleStateChange('idle');        break;
+      case 'KeyS': handleStateChange('sit');         break;
+      case 'Space':
+        if (dogStateRef.current !== 'jump') handleStateChange('jump');
+        break;
+      case 'Tab':  handleStateChange('bark');        break;
+    }
+  }, [handleStateChange]);
+
+  const onKeyUp = useCallback((e: React.KeyboardEvent) => {
+    heldKeys.current.delete(e.code);
+    if (e.code === 'KeyA' || e.code === 'KeyD') {
+      const aHeld = heldKeys.current.has('KeyA');
+      const dHeld = heldKeys.current.has('KeyD');
+      if (!aHeld && !dHeld && dogStateRef.current === 'run') {
+        handleStateChange('idle');
+      } else if (aHeld) {
+        handleStateChange('run', true);
+      } else if (dHeld) {
+        handleStateChange('run', false);
       }
-    };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      heldKeys.current.delete(e.code);
-
-      // When a movement key is released, return to idle (unless the other is still held)
-      if (e.code === 'KeyA' || e.code === 'KeyD') {
-        const aHeld = heldKeys.current.has('KeyA');
-        const dHeld = heldKeys.current.has('KeyD');
-        if (!aHeld && !dHeld && dogStateRef.current === 'run') {
-          handleStateChange('idle');
-        } else if (aHeld) {
-          handleStateChange('run', true);
-        } else if (dHeld) {
-          handleStateChange('run', false);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
+    }
   }, [handleStateChange]);
 
   // Background parallax scroll
@@ -121,7 +105,13 @@ export default function DogScene() {
   }, []);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-gradient-to-b from-[#f4f1ea] via-[#e6dbce] to-[#c5d1d6] select-none">
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      className="relative w-full h-full overflow-hidden bg-gradient-to-b from-[#f4f1ea] via-[#e6dbce] to-[#c5d1d6] select-none outline-none"
+    >
       {/* Noise Texture Overlay */}
       <div
         className="absolute inset-0 z-50 pointer-events-none opacity-5 mix-blend-multiply"
@@ -175,8 +165,8 @@ export default function DogScene() {
         ))}
       </div>
 
-      {/* Ground Parallax Layer — raised 8px so it slightly overlaps dog feet */}
-      <div className="absolute bottom-[-8px] left-0 right-0 h-[22%] z-20 overflow-hidden bg-[#6b7558] border-t-[12px] border-[#555f44] shadow-[inset_0_20px_30px_rgba(0,0,0,0.1)]">
+      {/* Ground Parallax Layer — raised 10px above original so grass overlaps dog feet */}
+      <div className="absolute left-0 right-0 h-[22%] z-20 overflow-hidden bg-[#6b7558] border-t-[12px] border-[#555f44] shadow-[inset_0_20px_30px_rgba(0,0,0,0.1)]" style={{ bottom: '10px' }}>
         <div
           className="absolute inset-0 will-change-transform"
           style={{
@@ -192,7 +182,7 @@ export default function DogScene() {
       <div
         className="absolute left-[25%] w-32 h-6 bg-black/20 rounded-[100%] blur-[4px] z-25 transition-all duration-300 origin-center"
         style={{
-          bottom: 'calc(22% - 8px)',
+          bottom: 'calc(22% - 12px)',
           transform: `translateX(-50%) ${dogState === 'jump' ? 'scale(0.5) translateY(20px)' : 'scale(1) translateY(0)'}`,
           opacity: dogState === 'jump' ? 0.4 : 0.8,
         }}
@@ -202,7 +192,7 @@ export default function DogScene() {
       <div
         className="absolute left-[25%] z-30"
         style={{
-          bottom: 'calc(22% - 8px)',
+          bottom: 'calc(22% - 12px)',
           transform: `translateX(-50%) ${facingLeft ? 'scaleX(-1)' : 'scaleX(1)'}`,
         }}
       >
