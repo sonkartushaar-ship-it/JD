@@ -1,15 +1,17 @@
-# [Project name]
+# Dog Sprite Playground
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A sprite-based virtual dog you can walk, run, jump, sit, and bark, built as a pnpm workspace with a separate Express API backend.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- Workflows are already configured and running: `Dog Sprite Playground` (web, path `/`), `API Server` (path `/api`), and `Canvas` (mockup/component preview, path `/__mockup`).
+- `pnpm --filter @workspace/dog-game run dev` — run the game frontend directly
+- `pnpm --filter @workspace/api-server run dev` — run the API server directly (listens on `PORT`, routes mounted under `/api`; health check at `/api/healthz`)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `DATABASE_URL` — Postgres connection string (already provisioned)
 
 ## Stack
 
