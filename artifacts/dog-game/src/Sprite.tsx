@@ -25,27 +25,17 @@ import idle2 from '@assets/Idle_2.png';
 import idle3 from '@assets/Idle_3.png';
 import idle4 from '@assets/Idle_4.png';
 
-// ── WALK (265×265, 6 frames) ─────────────────────────────────────────────────
-import walk1 from '@assets/WALK_1.png';
-import walk2 from '@assets/WALK_2.png';
-import walk3 from '@assets/WALK_3.png';
-import walk4 from '@assets/WALK_4.png';
-import walk5 from '@assets/WALK_5.png';
-import walk6 from '@assets/WALK_6.png';
+// ── RUN (314×265, 4 frames — new sprites) ────────────────────────────────────
+import run1 from '@assets/RUN_2_1783976179128.png';
+import run2 from '@assets/RUN_3_1783976179130.png';
+import run3 from '@assets/RUN_4_1783976179130.png';
+import run4 from '@assets/RUN_5_1783976179131.png';
 
-// ── RUN (variable w/h, 5 frames) ─────────────────────────────────────────────
-import run1 from '@assets/RUN_1.png';
-import run2 from '@assets/RUN_2.png';
-import run3 from '@assets/RUN_3.png';
-import run4 from '@assets/RUN_4.png';
-import run5 from '@assets/RUN_5.png';
-
-// ── JUMP (265×381 or 265×410, 5 frames) ──────────────────────────────────────
-import jump1 from '@assets/JUMP_1.png';
-import jump2 from '@assets/JUMP_2.png';
-import jump3 from '@assets/JUMP_3.png';
-import jump4 from '@assets/JUMP_4.png';
-import jump5 from '@assets/JUMP_5.png';
+// ── JUMP (265×410, 4 frames — new sprites) ───────────────────────────────────
+import jump1 from '@assets/JUMP_1_1783976524467.png';
+import jump2 from '@assets/JUMP_2_1783976524466.png';
+import jump3 from '@assets/JUMP_3_1783976524466.png';
+import jump4 from '@assets/JUMP_4_1783976524464.png';
 
 // ── SIT (265×265, 3 frames) ──────────────────────────────────────────────────
 import sit1 from '@assets/SIT_1.png';
@@ -89,39 +79,25 @@ const ANIMS: Record<DogState, AnimDef> = {
       { url: idle4, w: 265, h: 265, maxY: 263 },
     ],
   },
-  walk: {
-    fps: 9,
-    loop: true,
-    frames: [
-      { url: walk1, w: 265, h: 265, maxY: 258 },
-      { url: walk2, w: 265, h: 265, maxY: 264 },
-      { url: walk3, w: 265, h: 265, maxY: 261 },
-      { url: walk4, w: 265, h: 265, maxY: 264 },
-      { url: walk5, w: 265, h: 265, maxY: 263 },
-      { url: walk6, w: 265, h: 265, maxY: 264 },
-    ],
-  },
   run: {
     fps: 12,
     loop: true,
     frames: [
-      { url: run1, w: 314, h: 265, maxY: 234 },
-      { url: run2, w: 308, h: 265, maxY: 262 },
-      { url: run3, w: 265, h: 264, maxY: 244 },
-      { url: run4, w: 337, h: 264, maxY: 226 },
-      { url: run5, w: 337, h: 264, maxY: 244 },
+      { url: run1, w: 314, h: 265, maxY: 216 },
+      { url: run2, w: 314, h: 265, maxY: 244 },
+      { url: run3, w: 314, h: 265, maxY: 244 },
+      { url: run4, w: 314, h: 265, maxY: 226 },
     ],
   },
   jump: {
-    fps: 7,
+    fps: 8,
     loop: false,
     holdLast: false,
     frames: [
-      { url: jump1, w: 265, h: 381, maxY: 379 },
-      { url: jump2, w: 265, h: 381, maxY: 362 },
-      { url: jump3, w: 265, h: 410, maxY: 276 },  // peak — dog is highest here
+      { url: jump1, w: 265, h: 410, maxY: 409 },
+      { url: jump2, w: 265, h: 410, maxY: 362 },
+      { url: jump3, w: 265, h: 410, maxY: 276 }, // peak — dog is highest here
       { url: jump4, w: 265, h: 410, maxY: 397 },
-      { url: jump5, w: 265, h: 410, maxY: 409 },
     ],
   },
   sit: {
