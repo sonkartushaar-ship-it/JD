@@ -50,15 +50,13 @@ export default function DogScene() {
     };
   }, [dogState]);
 
-  useEffect(() => {
+  // Jump auto-returns to idle via onComplete callback from Sprite
+  const handleAnimComplete = () => {
     if (dogState === 'jump') {
-      const timer = setTimeout(() => {
-        setDogState('idle');
-        setAnimKey(k => k + 1);
-      }, 600); // 0.6s match the sprite jump duration
-      return () => clearTimeout(timer);
+      setDogState('idle');
+      setAnimKey(k => k + 1);
     }
-  }, [dogState, animKey]);
+  };
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-gradient-to-b from-[#f4f1ea] via-[#e6dbce] to-[#c5d1d6] select-none">
@@ -136,18 +134,19 @@ export default function DogScene() {
         <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
       </div>
 
-      {/* Dog Shadow */}
+      {/* Dog Shadow — sits on the grass surface (border-bottom of the ground border) */}
       <div 
-        className="absolute bottom-[20%] left-[25%] w-32 h-6 bg-black/20 rounded-[100%] blur-[4px] z-20 transition-all duration-300 origin-center" 
+        className="absolute left-[25%] w-32 h-6 bg-black/20 rounded-[100%] blur-[4px] z-20 transition-all duration-300 origin-center" 
         style={{ 
-          transform: `translateX(-50%) ${dogState === 'jump' ? 'scale(0.5) translateY(40px)' : 'scale(1) translateY(0)'}`,
+          bottom: 'calc(22% - 12px)',
+          transform: `translateX(-50%) ${dogState === 'jump' ? 'scale(0.5) translateY(20px)' : 'scale(1) translateY(0)'}`,
           opacity: dogState === 'jump' ? 0.4 : 0.8
         }}
       />
 
-      {/* Dog Sprite */}
-      <div className="absolute bottom-[22%] left-[25%] z-30">
-         <Sprite state={dogState} animKey={animKey} />
+      {/* Dog Sprite — anchor at grass top = border-bottom of the ground border-t-[12px] */}
+      <div className="absolute left-[25%] z-30" style={{ bottom: 'calc(22% - 12px)' }}>
+         <Sprite state={dogState} animKey={animKey} onComplete={handleAnimComplete} />
       </div>
 
       {/* Controls */}
