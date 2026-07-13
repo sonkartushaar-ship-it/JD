@@ -41,6 +41,9 @@ export default function DogScene() {
   // so they work reliably inside the Replit iframe preview.
   const onKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    // Ignore key-repeat events — browser fires keydown repeatedly while held,
+    // which would restart the animation on every repeat tick.
+    if (heldKeys.current.has(e.code)) return;
     heldKeys.current.add(e.code);
 
     switch (e.code) {
