@@ -46,12 +46,12 @@ const TABLE_W_PCT = (TABLE_H * TABLE_ASPECT) / 1280 * 100; // width at the 1280p
 
 const PLATFORMS = [
   { id: 'floor',      x1: 0,  x2: 100, surfaceY: 0   },
-  { id: 'sofa',       x1: 5,  x2: 36,  surfaceY: 108 }, // seat cushions
-  { id: 'sofa-back',  x1: 8,  x2: 33,  surfaceY: 220 }, // backrest — climb up top
+  { id: 'sofa',       x1: 5,  x2: 36,  surfaceY: 216 }, // seat cushions
+  { id: 'sofa-back',  x1: 8,  x2: 33,  surfaceY: 440 }, // backrest — climb up top
   { id: 'table',      x1: TABLE_X1, x2: TABLE_X1 + TABLE_W_PCT, surfaceY: TABLE_H - 2 },
 ] as const;
 
-const SOFA_H = 240; // display height of the sofa prop, px (feet-to-top-of-back)
+const SOFA_H = 480; // display height of the sofa prop, px (feet-to-top-of-back) — 2x on both levels
 const TABLE_CENTER_PCT = TABLE_X1 + TABLE_W_PCT / 2; // % of scene width
 
 // ── Combined physics + render state kept in a ref ─────────────────────────────
@@ -241,21 +241,12 @@ export default function DogScene() {
         } else {
           p.sofaRunMs = 0;
         }
-      }
 
-      // Vase break-on-collision: the vase sits on the table, so this only
-      // fires once the dog's body actually overlaps its footprint up there
-      // (running into it or jumping through it), not just landing exactly.
-      if (p.vaseStage === 'intact') {
-        const xPx      = (p.x / 100) * scW;
-        const vaseXPx  = (TABLE_CENTER_PCT / 100) * scW;
-        const vaseHalfW = 45;
-        const dogHalfW  = 65;
-        const vaseYBottom = TABLE_H - 2, vaseYTop = (TABLE_H - 2) + 95;
-        const dogYBottom  = p.y, dogYTop = p.y + 210;
-        if (Math.abs(xPx - vaseXPx) < vaseHalfW + dogHalfW && dogYTop > vaseYBottom && dogYBottom < vaseYTop) {
-          breakVase();
-        }
+        // The vase stays put until the dog is actually standing on the
+        // table — not just brushing past it mid-jump. Covers walking onto
+        // the table from an adjacent surface (the airborne landing check
+        // below covers the jump-and-land case).
+        if (currentPlatformId === 'table') breakVase();
       }
 
       setSnap({
@@ -403,12 +394,16 @@ export default function DogScene() {
         />
       )}
       {snap.vaseStage === 'broken' && (
+        // Shattered vase is scaled up and pulled into the foreground (above
+        // the sofa/table/dog) so the mess actually reads as clutter in the
+        // scene, rather than sitting small and easy to miss under the table.
         <img
           src={vaseBroken} alt="" draggable={false}
           style={{
             position: 'absolute',
-            left: `${TABLE_CENTER_PCT}%`, height: 65, width: 'auto',
-            bottom: FLOOR_H,
+            zIndex: 25,
+            left: `${TABLE_CENTER_PCT}%`, height: 190, width: 'auto',
+            bottom: FLOOR_H - 12,
             transform: 'translateX(-50%)',
             pointerEvents: 'none', userSelect: 'none',
           }}
