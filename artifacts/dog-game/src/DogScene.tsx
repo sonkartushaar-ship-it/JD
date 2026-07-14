@@ -231,245 +231,34 @@ export default function DogScene() {
       className="relative w-full h-full overflow-hidden select-none outline-none"
     >
 
-      {/* ══ WALL ══════════════════════════════════════════════════════════════ */}
-      {/* Upper wall — warm cream */}
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(175deg, #f5eddc 0%, #ecdcc4 60%, #e0ccb0 100%)' }} />
+      {/* ══ BACKGROUND — flat colour + line art only (no gradients/images/shadows,
+          to keep this screen as cheap to render and as small as possible) ══════ */}
 
-      {/* Subtle wall texture dots */}
-      <div className="absolute inset-0 opacity-[0.03]" style={{
-        backgroundImage: 'radial-gradient(circle, #6b4c2a 1px, transparent 1px)',
-        backgroundSize: '28px 28px',
-      }} />
+      {/* Wall */}
+      <div className="absolute inset-0" style={{ background: '#ece1cc' }} />
 
-      {/* Chair rail */}
-      <div className="absolute left-0 right-0" style={{
-        bottom: '42%',
-        height: 14,
-        background: 'linear-gradient(to bottom, #e2ccaa, #c8a878)',
-        boxShadow: '0 3px 8px rgba(0,0,0,0.12), inset 0 2px 4px rgba(255,255,255,0.4)',
-        borderRadius: 4,
-      }} />
-
-      {/* Lower wall — slightly warmer/darker */}
-      <div className="absolute left-0 right-0" style={{
-        bottom: FLOOR_H,
-        height: 'calc(42% - 14px)',
-        background: 'linear-gradient(to bottom, #e8d5b8, #dcc8a4)',
-      }} />
-
-      {/* Baseboard trim */}
-      <div className="absolute left-0 right-0" style={{
-        bottom: FLOOR_H - 2,
-        height: 18,
-        background: 'linear-gradient(to bottom, #ecdcc8, #d4c0a0)',
-        boxShadow: '0 -2px 6px rgba(0,0,0,0.08), inset 0 2px 4px rgba(255,255,255,0.5)',
-        borderRadius: '0 0 2px 2px',
-      }} />
-
-      {/* Window on upper-right wall */}
-      <div className="absolute" style={{
-        right: '8%', bottom: '55%',
-        width: 120, height: 160,
-        background: 'linear-gradient(135deg, #d4ecf7, #b8ddf0, #cce8f5)',
-        border: '10px solid #c8b090',
-        borderRadius: 6,
-        boxShadow: '4px 6px 18px rgba(0,0,0,0.15), inset 0 0 30px rgba(200,230,250,0.4)',
-      }}>
-        {/* Window cross */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 6, background: '#c8b090', transform: 'translateX(-50%)' }} />
-          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 6, background: '#c8b090', transform: 'translateY(-50%)' }} />
-        </div>
-        {/* Window sill */}
-        <div style={{ position: 'absolute', bottom: -20, left: -16, right: -16, height: 16, background: '#c8b090', borderRadius: '0 0 6px 6px', boxShadow: '0 4px 8px rgba(0,0,0,0.15)' }} />
-      </div>
-
-      {/* Picture frame on wall */}
-      <div className="absolute" style={{
-        left: '46%', bottom: '62%',
-        width: 70, height: 55,
-        background: '#e8c89a',
-        border: '7px solid #a07848',
-        borderRadius: 4,
-        boxShadow: '3px 4px 12px rgba(0,0,0,0.18)',
-      }}>
-        {/* Simple abstract painting */}
-        <div style={{ position: 'absolute', top: 8, left: 6, width: 24, height: 20, background: '#9ab878', borderRadius: '50%' }} />
-        <div style={{ position: 'absolute', bottom: 6, right: 6, width: 18, height: 14, background: '#c4906a', borderRadius: '40%' }} />
-      </div>
+      {/* Baseboard line, where wall meets floor */}
+      <div className="absolute left-0 right-0" style={{ bottom: FLOOR_H, height: 2, background: '#8a6b45' }} />
 
       {/* ══ FLOOR ═════════════════════════════════════════════════════════════ */}
-      <div className="absolute left-0 right-0" style={{
-        bottom: 0, height: FLOOR_H,
-        background: 'linear-gradient(to bottom, #c49060, #b07840)',
-        boxShadow: 'inset 0 4px 16px rgba(0,0,0,0.18)',
-      }}>
-        {/* Wood plank lines */}
-        {[...Array(9)].map((_, i) => (
-          <div key={i} style={{
-            position: 'absolute', top: 0, bottom: 0,
-            left: `${i * 11.11}%`,
-            width: 2,
-            background: 'rgba(0,0,0,0.07)',
-          }} />
-        ))}
-        {/* Horizontal grain */}
-        {[20, 45, 70].map(y => (
-          <div key={y} style={{
-            position: 'absolute', left: 0, right: 0, top: y, height: 1,
-            background: 'rgba(0,0,0,0.05)',
-          }} />
-        ))}
-        {/* Top edge highlight */}
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'rgba(255,255,255,0.15)', borderRadius: 2 }} />
-      </div>
+      <div className="absolute left-0 right-0" style={{ bottom: 0, height: FLOOR_H, background: '#c9a877' }} />
 
-      {/* Rug */}
-      <div className="absolute" style={{
-        left: '22%', bottom: FLOOR_H - 8,
-        width: '40%', height: 36,
-        background: 'linear-gradient(90deg, #8a6e9a, #6e8aaa, #9a6e6e)',
-        borderRadius: 18,
-        opacity: 0.75,
-        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-      }}>
-        {/* Rug pattern lines */}
-        {[20, 40, 60, 80].map(p => (
-          <div key={p} style={{ position: 'absolute', top: 6, bottom: 6, left: `${p}%`, width: 2, background: 'rgba(255,255,255,0.2)', borderRadius: 1 }} />
-        ))}
-      </div>
-
-      {/* ══ SOFA ══════════════════════════════════════════════════════════════ */}
-      {/* sofa back */}
+      {/* ══ SOFA (line outline — top edge is the landing surface) ══════════════ */}
       <div className="absolute" style={{
         left: '5%', width: '37%',
-        bottom: FLOOR_H + 135 + 44,
-        height: 210,
-        background: 'linear-gradient(160deg, #d08870 0%, #b86a50 100%)',
-        borderRadius: '22px 22px 6px 6px',
-        boxShadow: '4px 0 20px rgba(0,0,0,0.15), inset 0 4px 12px rgba(255,255,255,0.15)',
+        bottom: FLOOR_H, height: 135,
+        border: '2px solid #8a5c48',
+        borderBottom: 'none',
       }} />
 
-      {/* sofa base */}
-      <div className="absolute" style={{
-        left: '5%', width: '37%',
-        bottom: FLOOR_H,
-        height: 135,
-        background: 'linear-gradient(to bottom, #b06050, #9a5040)',
-        borderRadius: '0 0 14px 14px',
-        boxShadow: 'inset 0 -6px 10px rgba(0,0,0,0.18)',
-      }} />
-
-      {/* sofa cushion (the sittable surface) */}
-      <div className="absolute" style={{
-        left: '7.5%', width: '32%',
-        bottom: FLOOR_H + 135,
-        height: 44,
-        background: 'linear-gradient(to bottom, #e09070, #c87858)',
-        borderRadius: 18,
-        boxShadow: '0 5px 14px rgba(0,0,0,0.18), inset 0 3px 8px rgba(255,255,255,0.22)',
-      }}>
-        {/* cushion crease lines */}
-        {[33, 66].map(p => (
-          <div key={p} style={{ position: 'absolute', top: 8, bottom: 8, left: `${p}%`, width: 2, background: 'rgba(0,0,0,0.08)', borderRadius: 1 }} />
-        ))}
-      </div>
-
-      {/* left arm */}
-      <div className="absolute" style={{
-        left: '5%', width: '5%',
-        bottom: FLOOR_H + 92,
-        height: 110,
-        background: 'linear-gradient(160deg, #ce8068, #b86050)',
-        borderRadius: 22,
-        boxShadow: '2px 0 10px rgba(0,0,0,0.12), inset 0 2px 6px rgba(255,255,255,0.15)',
-      }} />
-
-      {/* right arm */}
-      <div className="absolute" style={{
-        right: '58%', width: '5%',
-        bottom: FLOOR_H + 92,
-        height: 110,
-        background: 'linear-gradient(160deg, #ce8068, #b86050)',
-        borderRadius: 22,
-        boxShadow: '-2px 0 10px rgba(0,0,0,0.12), inset 0 2px 6px rgba(255,255,255,0.15)',
-      }} />
-
-      {/* sofa legs */}
-      {[8, 37].map(leftPct => (
-        <div key={leftPct} className="absolute" style={{
-          left: `${leftPct}%`, width: 18,
-          bottom: FLOOR_H - 18,
-          height: 20,
-          background: '#7a4030',
-          borderRadius: '0 0 6px 6px',
-          boxShadow: '1px 2px 4px rgba(0,0,0,0.2)',
-        }} />
-      ))}
-
-      {/* ══ TABLE ════════════════════════════════════════════════════════════ */}
-      {/* table top */}
+      {/* ══ TABLE (top line + two leg lines) ════════════════════════════════ */}
       <div className="absolute" style={{
         left: '57%', width: '24%',
-        bottom: FLOOR_H + 252,
-        height: 26,
-        background: 'linear-gradient(to bottom, #d4a870, #b88a50)',
-        borderRadius: 12,
-        boxShadow: '0 8px 22px rgba(0,0,0,0.22), inset 0 2px 8px rgba(255,255,255,0.3)',
-      }}>
-        {/* wood grain */}
-        {[25, 50, 75].map(p => (
-          <div key={p} style={{ position: 'absolute', top: 4, bottom: 4, left: `${p}%`, width: 1, background: 'rgba(0,0,0,0.07)', borderRadius: 1 }} />
-        ))}
-      </div>
-
-      {/* table legs — front two */}
-      {['left: calc(58% + 6px)', 'right: calc(19% + 6px)'].map((side, i) => (
-        <div key={i} className="absolute" style={{
-          ...(i === 0 ? { left: 'calc(58% + 10px)' } : { right: 'calc(19% + 10px)' }),
-          width: 16, bottom: FLOOR_H, height: 252,
-          background: 'linear-gradient(to right, #c49060, #a87040)',
-          borderRadius: '5px 5px 4px 4px',
-          boxShadow: i === 0 ? '2px 0 6px rgba(0,0,0,0.12)' : '-2px 0 6px rgba(0,0,0,0.12)',
-        }} />
-      ))}
-
-      {/* table leg back (shadow/depth illusion) */}
-      <div className="absolute" style={{
-        left: 'calc(59% + 30px)', width: 10,
-        bottom: FLOOR_H, height: 245,
-        background: '#906830',
-        borderRadius: '4px 4px 3px 3px',
-        opacity: 0.5,
+        bottom: FLOOR_H + 252, height: 2,
+        background: '#8a6b45',
       }} />
-
-      {/* Plant pot on table */}
-      <div className="absolute" style={{
-        left: 'calc(77% - 10px)', width: 32,
-        bottom: FLOOR_H + 252 + 26,
-        height: 38,
-        background: 'linear-gradient(to bottom, #c07850, #a06038)',
-        borderRadius: '4px 4px 10px 10px',
-        boxShadow: '2px 3px 8px rgba(0,0,0,0.18)',
-      }}>
-        <div style={{ position: 'absolute', top: 0, left: -3, right: -3, height: 6, background: '#c88060', borderRadius: 4 }} />
-      </div>
-      {/* Plant leaves */}
-      <div className="absolute" style={{
-        left: 'calc(77% - 6px)', width: 24,
-        bottom: FLOOR_H + 252 + 26 + 38,
-        height: 44,
-        background: 'radial-gradient(ellipse at 60% 80%, #5a9a5a, #3a7a3a)',
-        borderRadius: '60% 40% 20% 80% / 70% 60% 40% 30%',
-        boxShadow: '2px 3px 8px rgba(0,0,0,0.15)',
-      }} />
-      <div className="absolute" style={{
-        left: 'calc(77% + 8px)', width: 18,
-        bottom: FLOOR_H + 252 + 26 + 50,
-        height: 36,
-        background: 'radial-gradient(ellipse at 40% 80%, #6aaa5a, #4a8a3a)',
-        borderRadius: '40% 60% 80% 20% / 60% 40% 60% 40%',
-      }} />
+      <div className="absolute" style={{ left: 'calc(58% + 4px)', width: 2, bottom: FLOOR_H, height: 252, background: '#8a6b45' }} />
+      <div className="absolute" style={{ right: 'calc(19% + 4px)', width: 2, bottom: FLOOR_H, height: 252, background: '#8a6b45' }} />
 
       {/* ══ DOG SHADOW ════════════════════════════════════════════════════════ */}
       <div style={{
@@ -477,10 +266,9 @@ export default function DogScene() {
         left: `${snap.x}%`,
         bottom: `${FLOOR_H + shadowY + 2}px`,
         transform: `translateX(-50%) scaleX(${shadowScale})`,
-        width: 130, height: 20,
-        background: 'rgba(0,0,0,0.25)',
+        width: 130, height: 14,
+        background: 'rgba(0,0,0,0.22)',
         borderRadius: '50%',
-        filter: `blur(${4 + shadowDist / 40}px)`,
         opacity: shadowOpacity,
         zIndex: 18,
         transition: 'none',
