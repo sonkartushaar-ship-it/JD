@@ -33,15 +33,26 @@ const EDGE_TOL    = 25;   // px tolerance beyond platform edge for landing
 
 // ── Platforms ─────────────────────────────────────────────────────────────────
 // x1/x2 in % of scene width; surfaceY in px above floor surface
+// Table prop: rendered at a fixed height with auto width (same approach as
+// the sofa below), so its on-screen size never gets squashed by object-fit
+// letterboxing when the container is narrower than the 1280px reference —
+// that squashing was the cause of the dog "floating" above the tabletop:
+// the physics surfaceY assumed the full 252px box height, but the image's
+// visible top was actually rendered much lower once width-constrained.
+const TABLE_H = 190; // display height of the table prop, px
+const TABLE_ASPECT = 736 / 592; // table_clay.png natural aspect ratio
+const TABLE_X1 = 57; // % of scene width — left edge
+const TABLE_W_PCT = (TABLE_H * TABLE_ASPECT) / 1280 * 100; // width at the 1280px reference
+
 const PLATFORMS = [
   { id: 'floor',      x1: 0,  x2: 100, surfaceY: 0   },
   { id: 'sofa',       x1: 5,  x2: 36,  surfaceY: 108 }, // seat cushions
   { id: 'sofa-back',  x1: 8,  x2: 33,  surfaceY: 220 }, // backrest — climb up top
-  { id: 'table',      x1: 57, x2: 81,  surfaceY: 252 },
+  { id: 'table',      x1: TABLE_X1, x2: TABLE_X1 + TABLE_W_PCT, surfaceY: TABLE_H - 2 },
 ] as const;
 
 const SOFA_H = 240; // display height of the sofa prop, px (feet-to-top-of-back)
-const TABLE_CENTER_PCT = (57 + 81) / 2; // % of scene width
+const TABLE_CENTER_PCT = TABLE_X1 + TABLE_W_PCT / 2; // % of scene width
 
 // ── Combined physics + render state kept in a ref ─────────────────────────────
 interface Phys {
@@ -240,7 +251,7 @@ export default function DogScene() {
         const vaseXPx  = (TABLE_CENTER_PCT / 100) * scW;
         const vaseHalfW = 45;
         const dogHalfW  = 65;
-        const vaseYBottom = 252, vaseYTop = 252 + 95;
+        const vaseYBottom = TABLE_H - 2, vaseYTop = (TABLE_H - 2) + 95;
         const dogYBottom  = p.y, dogYTop = p.y + 210;
         if (Math.abs(xPx - vaseXPx) < vaseHalfW + dogHalfW && dogYTop > vaseYBottom && dogYBottom < vaseYTop) {
           breakVase();
@@ -360,9 +371,9 @@ export default function DogScene() {
         draggable={false}
         className="absolute"
         style={{
-          left: '57%', width: '24%',
-          bottom: FLOOR_H, height: 252,
-          objectFit: 'contain', objectPosition: 'bottom',
+          left: `${TABLE_X1}%`, height: TABLE_H, width: 'auto',
+          bottom: FLOOR_H,
+          objectFit: 'contain', objectPosition: 'bottom left',
           pointerEvents: 'none', userSelect: 'none',
         }}
       />
@@ -372,7 +383,7 @@ export default function DogScene() {
           style={{
             position: 'absolute',
             left: `${TABLE_CENTER_PCT}%`, height: 100, width: 'auto',
-            bottom: FLOOR_H + 252,
+            bottom: FLOOR_H + (TABLE_H - 2),
             transform: 'translateX(-50%)',
             pointerEvents: 'none', userSelect: 'none',
           }}
@@ -384,7 +395,7 @@ export default function DogScene() {
           style={{
             position: 'absolute',
             left: `${TABLE_CENTER_PCT}%`, height: 95, width: 'auto',
-            bottom: vaseDropped ? FLOOR_H : FLOOR_H + 252,
+            bottom: vaseDropped ? FLOOR_H : FLOOR_H + (TABLE_H - 2),
             transition: 'bottom 0.45s cubic-bezier(0.5,0,1,1), transform 0.45s ease-in',
             transform: vaseDropped ? 'translateX(-50%) rotate(85deg)' : 'translateX(-50%) rotate(15deg)',
             pointerEvents: 'none', userSelect: 'none',
