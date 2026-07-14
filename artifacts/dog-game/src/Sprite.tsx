@@ -42,11 +42,10 @@ import sit1 from '@assets/SIT_1_1783989322970.png';
 import sit2 from '@assets/SIT_2_1783989322972.png';
 import sit3 from '@assets/SIT_3_1783989322972.png';
 
-// ── BARK (265×265, 4 frames) ─────────────────────────────────────────────────
+// ── BARK (265×265, 3 frames) ─────────────────────────────────────────────────
 import bark1 from '@assets/BARK_1.png';
 import bark2 from '@assets/BARK_2.png';
 import bark3 from '@assets/BARK_3.png';
-import bark4 from '@assets/BARK_4.png';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -116,10 +115,22 @@ const ANIMS: Record<DogState, AnimDef> = {
       { url: bark1, w: 265, h: 265, maxY: 264 },
       { url: bark2, w: 265, h: 265, maxY: 264 },
       { url: bark3, w: 265, h: 265, maxY: 264 },
-      { url: bark4, w: 265, h: 265, maxY: 264 },
     ],
   },
 };
+
+// Preload every frame across every animation once, up front, so switching
+// state/frame never has to wait on a network fetch or first-paint decode —
+// that stall is what shows up as a skipped/blank frame when actions change.
+const ALL_FRAME_URLS = Array.from(
+  new Set(Object.values(ANIMS).flatMap(a => a.frames.map(f => f.url))),
+);
+if (typeof window !== 'undefined') {
+  ALL_FRAME_URLS.forEach(url => {
+    const img = new window.Image();
+    img.src = url;
+  });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -190,9 +201,12 @@ export default function Sprite({ state, animKey, onComplete, jumpFrame }: Sprite
         overflow: 'visible', // let tall jump frames poke upward
       }}
     >
-      {/* Frame image: centred horizontally, pinned to canvas bottom */}
+      {/* Frame image: centred horizontally, pinned to canvas bottom.
+          Keyed only by state (not frameIdx) so React reuses the same <img>
+          node and just swaps `src` — remounting a fresh node every frame is
+          what caused the visible skip/flicker when switching actions. */}
       <img
-        key={`${state}-${animKey}-${frameIdx}`}
+        key={state}
         src={frame.url}
         alt=""
         draggable={false}
