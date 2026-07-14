@@ -4,14 +4,22 @@ import Sprite from './Sprite';
 // ── Claymation room set dressing ──────────────────────────────────────────────
 import roomBg from '@assets/Gemini_Generated_Image_gwsjkfgwsjkfgwsj_1783991195343.png';
 import sofa1 from '@assets/generated_images/sofa_1_pristine.png';
+import sofaNewspaper from '@assets/generated_images/sofa_b1_newspaper.png';
+import sofaSlipping from '@assets/generated_images/sofa_b2_slipping.png';
 import sofa2 from '@assets/generated_images/sofa_2_worn.png';
+import sofaPapersOnFloor from '@assets/generated_images/sofa_b4_papersonfloor.png';
+import sofaPillowFallen from '@assets/generated_images/sofa_b5_pillowfallen.png';
 import sofa3 from '@assets/generated_images/sofa_3_dishevelled.png';
 import tableImg from '@assets/generated_images/table_clay.png';
 import vaseIntact from '@assets/generated_images/vase_1_intact.png';
 import vaseFalling from '@assets/generated_images/vase_2_falling.png';
 import vaseBroken from '@assets/generated_images/vase_3_broken.png';
 
-const SOFA_IMAGES = [sofa1, sofa2, sofa3];
+// Progressive sofa mess states — newspaper slides off, paw prints appear,
+// a pillow eventually falls to the floor, ending fully dishevelled.
+const SOFA_IMAGES = [
+  sofa1, sofaNewspaper, sofaSlipping, sofa2, sofaPapersOnFloor, sofaPillowFallen, sofa3,
+];
 type VaseStage = 'intact' | 'falling' | 'broken';
 
 export type DogState = 'idle' | 'run' | 'jump' | 'sit' | 'bark';
@@ -26,10 +34,14 @@ const EDGE_TOL    = 25;   // px tolerance beyond platform edge for landing
 // ── Platforms ─────────────────────────────────────────────────────────────────
 // x1/x2 in % of scene width; surfaceY in px above floor surface
 const PLATFORMS = [
-  { id: 'floor', x1: 0,  x2: 100, surfaceY: 0   },
-  { id: 'sofa',  x1: 5,  x2: 42,  surfaceY: 135 },
-  { id: 'table', x1: 57, x2: 81,  surfaceY: 252 },
+  { id: 'floor',      x1: 0,  x2: 100, surfaceY: 0   },
+  { id: 'sofa',       x1: 5,  x2: 36,  surfaceY: 108 }, // seat cushions
+  { id: 'sofa-back',  x1: 8,  x2: 33,  surfaceY: 220 }, // backrest — climb up top
+  { id: 'table',      x1: 57, x2: 81,  surfaceY: 252 },
 ] as const;
+
+const SOFA_H = 240; // display height of the sofa prop, px (feet-to-top-of-back)
+const TABLE_CENTER_PCT = (57 + 81) / 2; // % of scene width
 
 // ── Combined physics + render state kept in a ref ─────────────────────────────
 interface Phys {
@@ -175,7 +187,7 @@ export default function DogScene() {
               p.vy = 0;
               p.isAirborne = false;
               finishLanding();
-              if (pl.id === 'sofa') bumpSofaWear();
+              if (pl.id === 'sofa' || pl.id === 'sofa-back') bumpSofaWear();
               if (pl.id === 'table') breakVase();
               landed = true;
               break;
@@ -209,7 +221,7 @@ export default function DogScene() {
 
         // Running back and forth on the sofa gradually wears it down too,
         // not just jumping on it.
-        if (p.anim === 'run' && currentPlatformId === 'sofa') {
+        if (p.anim === 'run' && (currentPlatformId === 'sofa' || currentPlatformId === 'sofa-back')) {
           p.sofaRunMs += dt * 16.66;
           if (p.sofaRunMs > 1500) {
             p.sofaRunMs = 0;
@@ -217,6 +229,21 @@ export default function DogScene() {
           }
         } else {
           p.sofaRunMs = 0;
+        }
+      }
+
+      // Vase break-on-collision: the vase sits on the table, so this only
+      // fires once the dog's body actually overlaps its footprint up there
+      // (running into it or jumping through it), not just landing exactly.
+      if (p.vaseStage === 'intact') {
+        const xPx      = (p.x / 100) * scW;
+        const vaseXPx  = (TABLE_CENTER_PCT / 100) * scW;
+        const vaseHalfW = 45;
+        const dogHalfW  = 65;
+        const vaseYBottom = 252, vaseYTop = 252 + 95;
+        const dogYBottom  = p.y, dogYTop = p.y + 210;
+        if (Math.abs(xPx - vaseXPx) < vaseHalfW + dogHalfW && dogYTop > vaseYBottom && dogYBottom < vaseYTop) {
+          breakVase();
         }
       }
 
@@ -311,22 +338,22 @@ export default function DogScene() {
       />
 
       {/* ══ SOFA (claymation prop — gets more dishevelled the more the dog
-          jumps or runs on it) ═════════════════════════════════════════════════ */}
+          jumps or runs on it; seat cushions and backrest are both climbable) ═ */}
       <img
         src={SOFA_IMAGES[snap.sofaWear]}
         alt=""
         draggable={false}
         className="absolute"
         style={{
-          left: '5%', width: '38%',
-          bottom: FLOOR_H, height: 135,
-          objectFit: 'contain', objectPosition: 'bottom',
+          left: '5%', height: SOFA_H, width: 'auto',
+          bottom: FLOOR_H,
+          objectFit: 'contain', objectPosition: 'bottom left',
           pointerEvents: 'none', userSelect: 'none',
         }}
       />
 
-      {/* ══ TABLE + VASE (claymation props — the vase topples and shatters the
-          first time the dog lands on the table) ═════════════════════════════ */}
+      {/* ══ TABLE + VASE (claymation props — the vase topples and shatters
+          the moment the dog's body touches it up on the table) ═══════════════ */}
       <img
         src={tableImg}
         alt=""
@@ -344,8 +371,9 @@ export default function DogScene() {
           src={vaseIntact} alt="" draggable={false}
           style={{
             position: 'absolute',
-            left: 'calc(69% + 20px)', width: 46,
+            left: `${TABLE_CENTER_PCT}%`, height: 100, width: 'auto',
             bottom: FLOOR_H + 252,
+            transform: 'translateX(-50%)',
             pointerEvents: 'none', userSelect: 'none',
           }}
         />
@@ -355,10 +383,10 @@ export default function DogScene() {
           src={vaseFalling} alt="" draggable={false}
           style={{
             position: 'absolute',
-            left: 'calc(69% + 14px)', width: 60,
+            left: `${TABLE_CENTER_PCT}%`, height: 95, width: 'auto',
             bottom: vaseDropped ? FLOOR_H : FLOOR_H + 252,
             transition: 'bottom 0.45s cubic-bezier(0.5,0,1,1), transform 0.45s ease-in',
-            transform: vaseDropped ? 'rotate(85deg)' : 'rotate(15deg)',
+            transform: vaseDropped ? 'translateX(-50%) rotate(85deg)' : 'translateX(-50%) rotate(15deg)',
             pointerEvents: 'none', userSelect: 'none',
           }}
         />
@@ -368,8 +396,9 @@ export default function DogScene() {
           src={vaseBroken} alt="" draggable={false}
           style={{
             position: 'absolute',
-            left: 'calc(68% + 10px)', width: 68,
+            left: `${TABLE_CENTER_PCT}%`, height: 65, width: 'auto',
             bottom: FLOOR_H,
+            transform: 'translateX(-50%)',
             pointerEvents: 'none', userSelect: 'none',
           }}
         />
