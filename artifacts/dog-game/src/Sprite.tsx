@@ -37,10 +37,10 @@ import jump2 from '@assets/JUMP_2_1783976524466.png';
 import jump3 from '@assets/JUMP_3_1783976524466.png';
 import jump4 from '@assets/JUMP_4_1783976524464.png';
 
-// ── SIT (265×265, 3 frames) ──────────────────────────────────────────────────
-import sit1 from '@assets/SIT_1.png';
-import sit2 from '@assets/SIT_2.png';
-import sit3 from '@assets/SIT_3.png';
+// ── SIT (265×281, 3 frames) ──────────────────────────────────────────────────
+import sit1 from '@assets/SIT_1_1783989322970.png';
+import sit2 from '@assets/SIT_2_1783989322972.png';
+import sit3 from '@assets/SIT_3_1783989322972.png';
 
 // ── BARK (265×265, 4 frames) ─────────────────────────────────────────────────
 import bark1 from '@assets/BARK_1.png';
@@ -101,13 +101,12 @@ const ANIMS: Record<DogState, AnimDef> = {
     ],
   },
   sit: {
-    fps: 6,
-    loop: false,
-    holdLast: true,
+    fps: 4,
+    loop: true,
     frames: [
-      { url: sit1, w: 265, h: 265, maxY: 259 },
-      { url: sit2, w: 265, h: 265, maxY: 264 },
-      { url: sit3, w: 265, h: 265, maxY: 264 },
+      { url: sit1, w: 265, h: 281, maxY: 278 },
+      { url: sit2, w: 265, h: 281, maxY: 279 },
+      { url: sit3, w: 265, h: 281, maxY: 280 },
     ],
   },
   bark: {
