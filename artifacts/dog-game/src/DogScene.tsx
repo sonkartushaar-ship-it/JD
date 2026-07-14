@@ -27,6 +27,7 @@ interface Phys {
   anim:       DogState;
   animKey:    number;
   facing:     boolean;  // true = facing left
+  jumpFrame:  number;   // 0-3, physics-driven jump sprite frame
 }
 
 export default function DogScene() {
@@ -35,10 +36,11 @@ export default function DogScene() {
   const phys = useRef<Phys>({
     x: 22, y: 0, vy: 0,
     isAirborne: false,
-    anim: 'idle', animKey: 0, facing: false,
+    anim: 'idle', animKey: 0, facing: false, jumpFrame: 0,
   });
 
   const heldKeys = useRef(new Set<string>());
+  const landTimeoutRef = useRef<number | null>(null);
 
   // React state updated each rAF tick — drives actual rendering
   const [snap, setSnap] = useState({
@@ -46,6 +48,7 @@ export default function DogScene() {
     anim: 'idle' as DogState,
     animKey: 0,
     facing: false,
+    jumpFrame: 0,
   });
 
   // Auto-focus so keyboard works immediately
@@ -62,6 +65,18 @@ export default function DogScene() {
     let rafId: number;
     let last = performance.now();
 
+    // On landing, briefly show JUMP_1 (a little "touchdown" beat) before
+    // settling into idle/run — mirrors the launch pose on the way down.
+    const finishLanding = () => {
+      const p = phys.current;
+      p.jumpFrame = 0;
+      if (landTimeoutRef.current) clearTimeout(landTimeoutRef.current);
+      landTimeoutRef.current = window.setTimeout(() => {
+        const held = heldKeys.current.has('KeyA') || heldKeys.current.has('KeyD');
+        setAnim(held ? 'run' : 'idle');
+      }, 100);
+    };
+
     const tick = (now: number) => {
       const dt  = Math.min((now - last) / 16.66, 2.5);
       last = now;
@@ -73,12 +88,16 @@ export default function DogScene() {
       const dHeld = heldKeys.current.has('KeyD');
 
       // ── Horizontal movement ───────────────────────────────────────────────
+      // Facing updates even mid-air so the dog can turn around while jumping;
+      // only the ground-locomotion anim ('run') is gated to being grounded.
       if (dHeld && !aHeld) {
         p.x = Math.min(p.x + (RUN_PX_FPS * dt * 100) / scW, 94);
-        if (!p.isAirborne) { setAnim('run'); p.facing = false; }
+        p.facing = false;
+        if (!p.isAirborne) setAnim('run');
       } else if (aHeld && !dHeld) {
         p.x = Math.max(p.x - (RUN_PX_FPS * dt * 100) / scW, 6);
-        if (!p.isAirborne) { setAnim('run'); p.facing = true; }
+        p.facing = true;
+        if (!p.isAirborne) setAnim('run');
       }
 
       // ── Vertical physics ──────────────────────────────────────────────────
@@ -86,6 +105,12 @@ export default function DogScene() {
         const prevY = p.y;
         p.vy -= GRAVITY * dt;
         p.y  += p.vy  * dt;
+
+        // Physics-driven jump sprite: launch → rising → peak → falling (held)
+        if (p.vy > 10)      p.jumpFrame = 0; // JUMP_1 — launch
+        else if (p.vy > 0)  p.jumpFrame = 1; // JUMP_2 — rising, slowing
+        else if (p.vy > -8) p.jumpFrame = 2; // JUMP_3 — peak / just starting to fall
+        else                p.jumpFrame = 3; // JUMP_4 — dropping, held for the rest of the fall
 
         // Landing: only check when falling
         if (p.vy <= 0) {
@@ -101,7 +126,7 @@ export default function DogScene() {
               p.y = pl.surfaceY;
               p.vy = 0;
               p.isAirborne = false;
-              setAnim(aHeld || dHeld ? 'run' : 'idle');
+              finishLanding();
               landed = true;
               break;
             }
@@ -110,7 +135,7 @@ export default function DogScene() {
           // Safety net: never go below floor
           if (!landed && p.y < 0) {
             p.y = 0; p.vy = 0; p.isAirborne = false;
-            setAnim(aHeld || dHeld ? 'run' : 'idle');
+            finishLanding();
           }
         }
       } else {
@@ -131,26 +156,28 @@ export default function DogScene() {
         }
       }
 
-      setSnap({ x: p.x, y: p.y, anim: p.anim, animKey: p.animKey, facing: p.facing });
+      setSnap({ x: p.x, y: p.y, anim: p.anim, animKey: p.animKey, facing: p.facing, jumpFrame: p.jumpFrame });
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (landTimeoutRef.current) clearTimeout(landTimeoutRef.current);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Keyboard handlers ─────────────────────────────────────────────────────
   const onKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    if (e.code === 'Tab') e.preventDefault();
     if (heldKeys.current.has(e.code)) return; // ignore key-repeat
     heldKeys.current.add(e.code);
     const p = phys.current;
 
-    if (e.code === 'KeyW' && !p.isAirborne) setAnim('idle');
     if (e.code === 'KeyS' && !p.isAirborne) setAnim('sit');
     if (e.code === 'Tab'  && !p.isAirborne) setAnim('bark');
-    if (e.code === 'Space' && !p.isAirborne) {
-      p.vy = JUMP_VY; p.isAirborne = true; setAnim('jump');
+    if (e.code === 'KeyW' && !p.isAirborne) {
+      p.vy = JUMP_VY; p.isAirborne = true; p.jumpFrame = 0; setAnim('jump');
     }
   }, []);
 
@@ -164,11 +191,15 @@ export default function DogScene() {
     }
   }, []);
 
+  // Bark is a one-off — return to idle/run once it finishes its cycle.
+  // (Jump's landing transition is physics-driven via finishLanding, not this.)
   const onAnimComplete = useCallback(() => {
     const p = phys.current;
-    if (p.anim === 'jump') {
-      p.anim = 'idle'; p.animKey++;
-      setSnap(s => ({ ...s, anim: 'idle', animKey: p.animKey }));
+    if (p.anim === 'bark') {
+      const held = heldKeys.current.has('KeyA') || heldKeys.current.has('KeyD');
+      p.anim = held ? 'run' : 'idle';
+      p.animKey++;
+      setSnap(s => ({ ...s, anim: p.anim, animKey: p.animKey }));
     }
   }, []);
 
@@ -463,7 +494,7 @@ export default function DogScene() {
         transform: `translateX(-50%) scaleX(${snap.facing ? -1 : 1})`,
         zIndex: 20,
       }}>
-        <Sprite state={snap.anim} animKey={snap.animKey} onComplete={onAnimComplete} />
+        <Sprite state={snap.anim} animKey={snap.animKey} jumpFrame={snap.jumpFrame} onComplete={onAnimComplete} />
       </div>
 
       {/* ══ KEY HINTS ════════════════════════════════════════════════════════ */}
@@ -480,15 +511,13 @@ export default function DogScene() {
         }}>
           {/* WASD */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-            <Key label="W" sub="stand" active={snap.anim === 'idle'} />
+            <Key label="W" sub="jump" active={snap.anim === 'jump'} />
             <div style={{ display: 'flex', gap: 4 }}>
               <Key label="A" sub="←" active={snap.anim === 'run' && snap.facing} />
               <Key label="S" sub="sit" active={snap.anim === 'sit'} />
               <Key label="D" sub="→" active={snap.anim === 'run' && !snap.facing} />
             </div>
           </div>
-          <div style={{ width: 1, height: 40, background: 'rgba(255,255,255,0.2)' }} />
-          <Key label="SPACE" sub="jump" wide active={snap.anim === 'jump'} />
           <div style={{ width: 1, height: 40, background: 'rgba(255,255,255,0.2)' }} />
           <Key label="TAB" sub="bark" active={snap.anim === 'bark'} />
         </div>

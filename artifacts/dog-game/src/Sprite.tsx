@@ -111,7 +111,7 @@ const ANIMS: Record<DogState, AnimDef> = {
   },
   bark: {
     fps: 8,
-    loop: true,
+    loop: false,
     frames: [
       { url: bark1, w: 265, h: 265, maxY: 264 },
       { url: bark2, w: 265, h: 265, maxY: 264 },
@@ -128,13 +128,20 @@ interface SpriteProps {
   animKey: number;
   /** Called once when a non-looping animation completes its last frame */
   onComplete?: () => void;
+  /**
+   * For 'jump' only: externally-driven frame index (0-3), chosen by the
+   * physics loop based on vertical velocity rather than a fixed timer —
+   * launch → rise → fall (held) → landing.
+   */
+  jumpFrame?: number;
 }
 
-export default function Sprite({ state, animKey, onComplete }: SpriteProps) {
+export default function Sprite({ state, animKey, onComplete, jumpFrame }: SpriteProps) {
   const cfg = ANIMS[state];
   const [frameIdx, setFrameIdx] = useState(0);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const isJump = state === 'jump';
 
   // Compute canvas dimensions from ALL frames of this animation
   const canvasMaxY = Math.max(...cfg.frames.map(f => f.maxY));
@@ -147,8 +154,9 @@ export default function Sprite({ state, animKey, onComplete }: SpriteProps) {
     setFrameIdx(0);
   }, [state, animKey]);
 
-  // Frame-cycling interval
+  // Frame-cycling interval — jump is driven externally by physics instead
   useEffect(() => {
+    if (isJump) return;
     const interval = 1000 / cfg.fps;
     const id = setInterval(() => {
       setFrameIdx(prev => {
@@ -164,9 +172,11 @@ export default function Sprite({ state, animKey, onComplete }: SpriteProps) {
       });
     }, interval);
     return () => clearInterval(id);
-  }, [state, animKey, cfg.fps, cfg.frames.length, cfg.loop, cfg.holdLast]);
+  }, [state, animKey, cfg.fps, cfg.frames.length, cfg.loop, cfg.holdLast, isJump]);
 
-  const frame = cfg.frames[frameIdx] ?? cfg.frames[cfg.frames.length - 1];
+  const frame = isJump
+    ? cfg.frames[jumpFrame ?? 0] ?? cfg.frames[0]
+    : cfg.frames[frameIdx] ?? cfg.frames[cfg.frames.length - 1];
   const dispW = Math.round(frame.w * SCALE);
   const dispH = Math.round(frame.h * SCALE);
 
