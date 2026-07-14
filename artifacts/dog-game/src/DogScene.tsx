@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Sprite from './Sprite';
 
+// ── Claymation room set dressing ──────────────────────────────────────────────
+import roomBg from '@assets/Gemini_Generated_Image_gwsjkfgwsjkfgwsj_1783991195343.png';
+import sofa1 from '@assets/generated_images/sofa_1_pristine.png';
+import sofa2 from '@assets/generated_images/sofa_2_worn.png';
+import sofa3 from '@assets/generated_images/sofa_3_dishevelled.png';
+import tableImg from '@assets/generated_images/table_clay.png';
+import vaseIntact from '@assets/generated_images/vase_1_intact.png';
+import vaseFalling from '@assets/generated_images/vase_2_falling.png';
+import vaseBroken from '@assets/generated_images/vase_3_broken.png';
+
+const SOFA_IMAGES = [sofa1, sofa2, sofa3];
+type VaseStage = 'intact' | 'falling' | 'broken';
+
 export type DogState = 'idle' | 'run' | 'jump' | 'sit' | 'bark';
 
 // ── Physics constants ─────────────────────────────────────────────────────────
@@ -28,6 +41,9 @@ interface Phys {
   animKey:    number;
   facing:     boolean;  // true = facing left
   jumpFrame:  number;   // 0-3, physics-driven jump sprite frame
+  sofaWear:   number;   // 0-2, how dishevelled the sofa prop looks
+  vaseStage:  VaseStage; // table vase: intact → falling → broken
+  sofaRunMs:  number;   // accumulated ms of running on the sofa (wears it down over time)
 }
 
 export default function DogScene() {
@@ -37,10 +53,12 @@ export default function DogScene() {
     x: 22, y: 0, vy: 0,
     isAirborne: false,
     anim: 'idle', animKey: 0, facing: false, jumpFrame: 0,
+    sofaWear: 0, vaseStage: 'intact', sofaRunMs: 0,
   });
 
   const heldKeys = useRef(new Set<string>());
   const landTimeoutRef = useRef<number | null>(null);
+  const vaseTimeoutRef = useRef<number | null>(null);
 
   // React state updated each rAF tick — drives actual rendering
   const [snap, setSnap] = useState({
@@ -49,10 +67,22 @@ export default function DogScene() {
     animKey: 0,
     facing: false,
     jumpFrame: 0,
+    sofaWear: 0,
+    vaseStage: 'intact' as VaseStage,
   });
 
   // Auto-focus so keyboard works immediately
   useEffect(() => { containerRef.current?.focus(); }, []);
+
+  // Drives the vase's actual fall: mount tipped over on the table, then flip
+  // this flag on the next frame so the CSS transition animates it down.
+  const [vaseDropped, setVaseDropped] = useState(false);
+  useEffect(() => {
+    if (snap.vaseStage !== 'falling') return;
+    setVaseDropped(false);
+    const raf = requestAnimationFrame(() => setVaseDropped(true));
+    return () => cancelAnimationFrame(raf);
+  }, [snap.vaseStage]);
 
   // Change animation without resetting if already in that state
   const setAnim = (next: DogState) => {
@@ -75,6 +105,24 @@ export default function DogScene() {
         const held = heldKeys.current.has('KeyA') || heldKeys.current.has('KeyD');
         setAnim(held ? 'run' : 'idle');
       }, 100);
+    };
+
+    // Jumping onto the sofa rumples it up a little more each time (capped).
+    const bumpSofaWear = () => {
+      const p = phys.current;
+      if (p.sofaWear < SOFA_IMAGES.length - 1) p.sofaWear++;
+    };
+
+    // Landing on the table knocks the vase off — it topples, then shatters.
+    const breakVase = () => {
+      const p = phys.current;
+      if (p.vaseStage !== 'intact') return;
+      p.vaseStage = 'falling';
+      if (vaseTimeoutRef.current) clearTimeout(vaseTimeoutRef.current);
+      vaseTimeoutRef.current = window.setTimeout(() => {
+        phys.current.vaseStage = 'broken';
+        setSnap(s => ({ ...s, vaseStage: 'broken' }));
+      }, 450);
     };
 
     const tick = (now: number) => {
@@ -127,6 +175,8 @@ export default function DogScene() {
               p.vy = 0;
               p.isAirborne = false;
               finishLanding();
+              if (pl.id === 'sofa') bumpSofaWear();
+              if (pl.id === 'table') breakVase();
               landed = true;
               break;
             }
@@ -139,14 +189,16 @@ export default function DogScene() {
           }
         }
       } else {
-        // Grounded: check if we've walked off a ledge
+        // Grounded: check if we've walked off a ledge, and which surface we're on
         const xPx = (p.x / 100) * scW;
         let onSurface = false;
+        let currentPlatformId: string | null = null;
         for (const pl of PLATFORMS) {
           const px1 = (pl.x1 / 100) * scW - EDGE_TOL;
           const px2 = (pl.x2 / 100) * scW + EDGE_TOL;
           if (xPx >= px1 && xPx <= px2 && Math.abs(p.y - pl.surfaceY) < 4) {
             onSurface = true;
+            currentPlatformId = pl.id;
             break;
           }
         }
@@ -154,9 +206,24 @@ export default function DogScene() {
           p.isAirborne = true;
           // vy = 0 → gravity takes over immediately
         }
+
+        // Running back and forth on the sofa gradually wears it down too,
+        // not just jumping on it.
+        if (p.anim === 'run' && currentPlatformId === 'sofa') {
+          p.sofaRunMs += dt * 16.66;
+          if (p.sofaRunMs > 1500) {
+            p.sofaRunMs = 0;
+            bumpSofaWear();
+          }
+        } else {
+          p.sofaRunMs = 0;
+        }
       }
 
-      setSnap({ x: p.x, y: p.y, anim: p.anim, animKey: p.animKey, facing: p.facing, jumpFrame: p.jumpFrame });
+      setSnap({
+        x: p.x, y: p.y, anim: p.anim, animKey: p.animKey, facing: p.facing,
+        jumpFrame: p.jumpFrame, sofaWear: p.sofaWear, vaseStage: p.vaseStage,
+      });
       rafId = requestAnimationFrame(tick);
     };
 
@@ -164,6 +231,7 @@ export default function DogScene() {
     return () => {
       cancelAnimationFrame(rafId);
       if (landTimeoutRef.current) clearTimeout(landTimeoutRef.current);
+      if (vaseTimeoutRef.current) clearTimeout(vaseTimeoutRef.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -231,34 +299,81 @@ export default function DogScene() {
       className="relative w-full h-full overflow-hidden select-none outline-none"
     >
 
-      {/* ══ BACKGROUND — flat colour + line art only (no gradients/images/shadows,
-          to keep this screen as cheap to render and as small as possible) ══════ */}
+      {/* ══ BACKGROUND — claymation room set, matching the reference art ═══════ */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `url(${roomBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center bottom',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
 
-      {/* Wall */}
-      <div className="absolute inset-0" style={{ background: '#ece1cc' }} />
+      {/* ══ SOFA (claymation prop — gets more dishevelled the more the dog
+          jumps or runs on it) ═════════════════════════════════════════════════ */}
+      <img
+        src={SOFA_IMAGES[snap.sofaWear]}
+        alt=""
+        draggable={false}
+        className="absolute"
+        style={{
+          left: '5%', width: '38%',
+          bottom: FLOOR_H, height: 135,
+          objectFit: 'contain', objectPosition: 'bottom',
+          pointerEvents: 'none', userSelect: 'none',
+        }}
+      />
 
-      {/* Baseboard line, where wall meets floor */}
-      <div className="absolute left-0 right-0" style={{ bottom: FLOOR_H, height: 2, background: '#8a6b45' }} />
-
-      {/* ══ FLOOR ═════════════════════════════════════════════════════════════ */}
-      <div className="absolute left-0 right-0" style={{ bottom: 0, height: FLOOR_H, background: '#c9a877' }} />
-
-      {/* ══ SOFA (line outline — top edge is the landing surface) ══════════════ */}
-      <div className="absolute" style={{
-        left: '5%', width: '37%',
-        bottom: FLOOR_H, height: 135,
-        border: '2px solid #8a5c48',
-        borderBottom: 'none',
-      }} />
-
-      {/* ══ TABLE (top line + two leg lines) ════════════════════════════════ */}
-      <div className="absolute" style={{
-        left: '57%', width: '24%',
-        bottom: FLOOR_H + 252, height: 2,
-        background: '#8a6b45',
-      }} />
-      <div className="absolute" style={{ left: 'calc(58% + 4px)', width: 2, bottom: FLOOR_H, height: 252, background: '#8a6b45' }} />
-      <div className="absolute" style={{ right: 'calc(19% + 4px)', width: 2, bottom: FLOOR_H, height: 252, background: '#8a6b45' }} />
+      {/* ══ TABLE + VASE (claymation props — the vase topples and shatters the
+          first time the dog lands on the table) ═════════════════════════════ */}
+      <img
+        src={tableImg}
+        alt=""
+        draggable={false}
+        className="absolute"
+        style={{
+          left: '57%', width: '24%',
+          bottom: FLOOR_H, height: 252,
+          objectFit: 'contain', objectPosition: 'bottom',
+          pointerEvents: 'none', userSelect: 'none',
+        }}
+      />
+      {snap.vaseStage === 'intact' && (
+        <img
+          src={vaseIntact} alt="" draggable={false}
+          style={{
+            position: 'absolute',
+            left: 'calc(69% + 20px)', width: 46,
+            bottom: FLOOR_H + 252,
+            pointerEvents: 'none', userSelect: 'none',
+          }}
+        />
+      )}
+      {snap.vaseStage === 'falling' && (
+        <img
+          src={vaseFalling} alt="" draggable={false}
+          style={{
+            position: 'absolute',
+            left: 'calc(69% + 14px)', width: 60,
+            bottom: vaseDropped ? FLOOR_H : FLOOR_H + 252,
+            transition: 'bottom 0.45s cubic-bezier(0.5,0,1,1), transform 0.45s ease-in',
+            transform: vaseDropped ? 'rotate(85deg)' : 'rotate(15deg)',
+            pointerEvents: 'none', userSelect: 'none',
+          }}
+        />
+      )}
+      {snap.vaseStage === 'broken' && (
+        <img
+          src={vaseBroken} alt="" draggable={false}
+          style={{
+            position: 'absolute',
+            left: 'calc(68% + 10px)', width: 68,
+            bottom: FLOOR_H,
+            pointerEvents: 'none', userSelect: 'none',
+          }}
+        />
+      )}
 
       {/* ══ DOG SHADOW ════════════════════════════════════════════════════════ */}
       <div style={{
